@@ -52,6 +52,9 @@ Panel {
   property int selectedIndex: 0
   property bool searching: false
   property bool aborting: false
+  // A lookup that arrives while a request is in flight is remembered
+  // rather than dropped, and replayed once that request settles.
+  property bool pendingSearch: false
   property string errorText: ""
   property string copiedCode: ""
 
@@ -75,8 +78,15 @@ Panel {
 
   function clearSensitiveState() {
     root.aborting = true
+    root.pendingSearch = false
     root.stopRequests()
     root.query = ""
+    // The field owns the text once it has been typed in, so clearing the
+    // query alone would leave the panel showing a term it no longer holds -
+    // and a later lookup of that same term would set text to what it already
+    // was, fire no change, and search for nothing.
+    if (searchField)
+      searchField.text = ""
     root.resultsQuery = ""
     root.lastSignature = ""
     root.results = []
@@ -87,11 +97,24 @@ Panel {
     root.copiedCode = ""
   }
 
+  // Called wherever a request settles. Replaying through callLater keeps
+  // runSearch off its own call stack.
+  function replayPendingSearch() {
+    if (!root.pendingSearch)
+      return
+
+    root.pendingSearch = false
+    Qt.callLater(function () {
+      root.runSearch()
+    })
+  }
+
   function failWith(message) {
     root.searching = false
     root.results = []
     root.totalCount = 0
     root.errorText = message
+    root.replayPendingSearch()
   }
 
   // curl is capped twice over. --max-filesize stops the transfer at the limit
@@ -128,8 +151,10 @@ Panel {
       searchField.forceActiveFocus()
       return
     }
-    if (root.searching) return
-
+    if (root.searching) {
+      root.pendingSearch = true
+      return
+    }
     root.aborting = false
     root.searching = true
     root.errorText = ""
@@ -160,6 +185,7 @@ Panel {
     root.selectedIndex = 0
     root.searching = false
     root.errorText = parsed.codes.length === 0
+    root.replayPendingSearch()
       ? "No billable code matched — try fewer words, or switch how the query is matched"
       : ""
   }

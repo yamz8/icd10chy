@@ -12,4 +12,8 @@
 - Add native Omarchy components and a theme-aware Nerd Font bar icon.
 - Add `lookup` and `copy` IPC methods so a keybinding or script can drive the
   widget.
+- Clear the search field along with the rest of the panel state, so repeating
+  a query after closing the panel searches instead of silently doing nothing.
+- Replay a lookup that arrives while a request is in flight rather than
+  dropping it, so the newest query wins.
 - Clear query and results on close and show reference-use guidance.
