@@ -84,18 +84,69 @@ certified coder's judgment.
 ## Install
 
 ```bash
-omarchy plugin add https://github.com/yamz8/icd10chy
+omarchy plugin add https://github.com/yamz8/icd10chy.git --enable
 ```
 
-## Development
+`omarchy plugin add` clones the repository, validates the manifest, and installs
+it as `yamz8.icd10chy`. Update later with `omarchy plugin update yamz8.icd10chy`.
+
+## Install from a local checkout
 
 ```bash
-node --test tests/icd10.test.mjs
-omarchy plugin validate .
+cp -R ./icd10chy ~/.config/omarchy/plugins/yamz8.icd10chy
+omarchy plugin validate ~/.config/omarchy/plugins/yamz8.icd10chy
+omarchy plugin enable yamz8.icd10chy
 ```
 
-All URL building and response parsing lives in `ICD10.js` so it can be tested
-outside QML.
+Plugin files hot reload. If the widget does not appear immediately, run:
+
+```bash
+omarchy-shell shell rescanPlugins
+```
+
+## Remove
+
+```bash
+omarchy plugin disable yamz8.icd10chy
+omarchy plugin remove yamz8.icd10chy
+```
+
+Removing the plugin takes the widget out of the bar and deletes
+`~/.config/omarchy/plugins/yamz8.icd10chy`. The plugin writes nothing outside that
+folder and never modifies your Omarchy configuration, so nothing is left behind.
+
+## Use
+
+- Left-click the tag icon to open the code finder.
+- Right-click it to open the CMS ICD-10 code-set page.
+- Press `Enter` to search, then `Enter` again to copy the selected code.
+- Press `Ctrl+Enter` to open the code in the browser.
+- Press `Up`/`Down` to choose a result, `Esc` to close, or `Tab` to switch
+  bar panels.
+
+The bar editor exposes every setting below. For example:
+
+```bash
+omarchy bar set yamz8.icd10chy defaultMode code
+omarchy bar set yamz8.icd10chy resultLimit 10
+```
+
+## Validate
+
+```bash
+omarchy plugin validate .
+node --test tests/icd10.test.mjs
+/usr/lib/qt6/bin/qmlformat Icd10chy.qml >/dev/null
+```
+
+## Data source
+
+- [NLM Clinical Tables ICD-10-CM API](https://clinicaltables.nlm.nih.gov/apidoc/icd10cm/v3/doc.html)
+- [ICD-10-CM at CMS](https://www.cms.gov/medicare/coding-billing/icd-10-codes)
+
+The Clinical Table Search Service is provided by the U.S. National Library
+of Medicine. No API key is required. The table contains only billable leaf
+codes, so category headers are never returned as results.
 
 ## License
 
