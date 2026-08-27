@@ -10,4 +10,6 @@
 - Derive the ICD-10-CM chapter and category for each result from the code.
 - Add keyboard result navigation and opening a code in the configured browser.
 - Add native Omarchy components and a theme-aware Nerd Font bar icon.
+- Add `lookup` and `copy` IPC methods so a keybinding or script can drive the
+  widget.
 - Clear query and results on close and show reference-use guidance.

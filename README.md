@@ -41,6 +41,20 @@ implicit.
 Left-clicking a result copies it; right-clicking opens it. Right-clicking the
 bar icon opens the CMS ICD-10 code-set page.
 
+## Scripting
+
+The widget answers on its own IPC target, so a lookup can come from a keybinding
+or a script:
+
+```bash
+omarchy-shell yamz8.icd10chy lookup "chest pain"   # opens the panel and searches
+omarchy-shell yamz8.icd10chy copy                  # copies the selected code, echoes it
+omarchy-shell yamz8.icd10chy toggle                # open / close
+```
+
+`lookup` returns `ok`, or `empty query` when handed nothing. `copy` returns the
+code it put on the clipboard, or `no selection`.
+
 ## Omarchy integration
 
 The widget uses Omarchy's native `Panel`, `BarIconButton`, `KeyboardPanel`,

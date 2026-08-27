@@ -10,6 +10,10 @@ Panel {
 
   moduleName: "yamz8.icd10chy"
   ipcTarget: "yamz8.icd10chy"
+  // The panel's own IpcHandler below replaces the one Panel installs, so
+  // that lookup() can join the stock open/close/toggle methods on the same
+  // target instead of contending with them for it.
+  manageIpc: false
 
   implicitWidth: barButton.implicitWidth
   implicitHeight: barButton.implicitHeight
@@ -27,11 +31,12 @@ Panel {
   // before anything is parsed.
   readonly property int maxResponseBytes: 2 * 1024 * 1024
   readonly property int resultLimit: ICD10.clampResultLimit(setting("resultLimit", 8))
-  readonly property int resultRowHeight: Style.space(84)
-  // Keep the panel compact when a user asks for 9-12 rows; the rest stay
-  // reachable by wheel or keyboard inside the ListView.
-  readonly property int visibleRows: Math.max(1, Math.min(results.length, 6))
-  readonly property int resultsHeight: results.length > 0 ? visibleRows * resultRowHeight : 0
+  // Descriptions run from three words to a full line and a half, so rows size
+  // themselves and the list takes whatever they need up to this ceiling. That
+  // keeps a short code list tight instead of padding every row to fit the
+  // longest description the API can return.
+  readonly property int maxResultsHeight: Style.space(430)
+  readonly property int resultsHeight: results.length > 0 ? Math.min(resultList.contentHeight, root.maxResultsHeight) : 0
   readonly property color foreground: bar ? bar.foreground : Color.foreground
   readonly property color accent: Color.accent
   readonly property color selectedBackground: Color.menu.selectedBackground
@@ -240,6 +245,53 @@ Panel {
     if (root.opened) Qt.callLater(function () {
       searchField.forceActiveFocus()
     })
+  }
+
+  IpcHandler {
+    target: root.ipcTarget
+
+    function open(): void {
+      root.open()
+    }
+    function close(): void {
+      root.close()
+    }
+    function show(): void {
+      root.open()
+    }
+    function hide(): void {
+      root.close()
+    }
+    function toggle(): void {
+      root.toggle()
+    }
+    // Look a code up from a keybinding or a script:
+    //   omarchy-shell yamz8.icd10chy lookup "chest pain"
+    // The text is written to the field rather than to root.query, because the
+    // field owns the query once it has been typed in and would otherwise keep
+    // showing the previous term.
+    function lookup(query: string): string {
+      var normalized = String(query || "").trim()
+      if (normalized === "")
+        return "empty query"
+
+      root.open()
+      searchField.text = normalized
+      Qt.callLater(function () {
+        root.runSearch()
+      })
+      return "ok"
+    }
+    // Copy whatever is selected, so a keybinding can pair with lookup to put
+    // the closest code on the clipboard without touching the panel.
+    function copy(): string {
+      var entry = root.selectedCode();
+      if (!entry)
+        return "no selection";
+
+      root.copySelected();
+      return entry.code;
+    }
   }
 
   Process {
@@ -493,7 +545,7 @@ Panel {
           required property int index
 
           width: ListView.view.width
-          height: root.resultRowHeight
+          height: body.implicitHeight + Style.space(22)
           radius: Style.cornerRadius / 2
           color: index === root.selectedIndex ? root.selectedBackground : "transparent"
 
@@ -508,62 +560,67 @@ Panel {
             color: Qt.rgba(root.foreground.r, root.foreground.g, root.foreground.b, 0.08)
           }
 
-          Text {
-            id: codeLabel
+          Column {
+            id: body
 
             anchors {
               left: parent.left
-              top: parent.top
-              leftMargin: Style.spacing.rowPaddingX
-              topMargin: Style.space(11)
-            }
-            width: Style.space(92)
-            text: modelData.code
-            textFormat: Text.PlainText
-            color: index === root.selectedIndex ? root.selectedText : root.foreground
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.body
-            font.bold: true
-            elide: Text.ElideRight
-          }
-
-          Text {
-            anchors {
-              left: codeLabel.right
               right: parent.right
-              top: parent.top
-              leftMargin: Style.space(12)
-              rightMargin: Style.spacing.rowPaddingX
-              topMargin: Style.space(11)
-            }
-            text: modelData.name
-            textFormat: Text.PlainText
-            color: index === root.selectedIndex ? root.selectedText : root.foreground
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.body
-            wrapMode: Text.WordWrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-          }
-
-          Text {
-            anchors {
-              left: parent.left
-              right: parent.right
-              bottom: parent.bottom
+              verticalCenter: parent.verticalCenter
               leftMargin: Style.spacing.rowPaddingX
               rightMargin: Style.spacing.rowPaddingX
-              bottomMargin: Style.space(11)
             }
-            text: (modelData.category !== "" ? "Category " + modelData.category : "Uncategorised")
-                  + (modelData.chapter !== "" ? "  ·  " + modelData.chapter : "")
-                  + "  ·  BILLABLE"
-            textFormat: Text.PlainText
-            color: index === root.selectedIndex ? root.selectedText : root.foreground
-            opacity: 0.5
-            font.family: root.fontFamily
-            font.pixelSize: Style.font.caption
-            elide: Text.ElideRight
+            spacing: Style.space(4)
+
+            Item {
+              width: parent.width
+              implicitHeight: Math.max(codeLabel.implicitHeight, nameLabel.implicitHeight)
+
+              Text {
+                id: codeLabel
+
+                anchors.left: parent.left
+                anchors.top: parent.top
+                width: Style.space(92)
+                text: modelData.code
+                textFormat: Text.PlainText
+                color: index === root.selectedIndex ? root.selectedText : root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+                font.bold: true
+                elide: Text.ElideRight
+              }
+
+              Text {
+                id: nameLabel
+
+                anchors {
+                  left: codeLabel.right
+                  right: parent.right
+                  top: parent.top
+                  leftMargin: Style.space(12)
+                }
+                text: modelData.name
+                textFormat: Text.PlainText
+                color: index === root.selectedIndex ? root.selectedText : root.foreground
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
+                elide: Text.ElideRight
+              }
+            }
+
+            Text {
+              width: parent.width
+              text: (modelData.category !== "" ? "Category " + modelData.category : "Uncategorised") + (modelData.chapter !== "" ? "  \u00b7  " + modelData.chapter : "") + "  \u00b7  BILLABLE"
+              textFormat: Text.PlainText
+              color: index === root.selectedIndex ? root.selectedText : root.foreground
+              opacity: 0.5
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              elide: Text.ElideRight
+            }
           }
 
           MouseArea {
@@ -574,8 +631,10 @@ Panel {
             onEntered: root.selectedIndex = index
             onClicked: function (mouse) {
               root.selectedIndex = index
-              if (mouse.button === Qt.RightButton) root.openSelected()
-              else root.copySelected()
+              if (mouse.button === Qt.RightButton)
+                root.openSelected()
+              else
+                root.copySelected()
             }
           }
         }
