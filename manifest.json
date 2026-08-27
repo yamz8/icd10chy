@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "yamz8.icd10chy",
+  "name": "icd10chy",
+  "version": "1.0.0",
+  "author": "yamz8",
+  "license": "MIT",
+  "description": "Look up billable ICD-10-CM diagnosis codes from the Omarchy bar",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Icd10chy.qml"
+  },
+  "barWidget": {
+    "displayName": "icd10chy",
+    "description": "Search billable ICD-10-CM codes by description or code prefix",
+    "category": "Science",
+    "defaultSection": "right",
+    "allowMultiple": false,
+    "defaults": {
+      "defaultMode": "auto",
+      "resultLimit": 8
+    },
+    "schema": [
+      {
+        "key": "defaultMode",
+        "type": "enum",
+        "label": "Match the query against",
+        "options": [
+          "auto",
+          "term",
+          "code"
+        ],
+        "defaultValue": "auto"
+      },
+      {
+        "key": "resultLimit",
+        "type": "integer",
+        "label": "Results shown",
+        "min": 5,
+        "max": 12,
+        "step": 1,
+        "defaultValue": 8
+      }
+    ]
+  }
+}
