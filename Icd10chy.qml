@@ -374,7 +374,6 @@ Panel {
         width: parent.width
         title: "icd10chy"
         meta: "NLM ICD-10-CM billable code index"
-        detail: "LIVE"
         foreground: root.foreground
         fontFamily: root.fontFamily
 
